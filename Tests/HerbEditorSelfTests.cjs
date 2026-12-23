@@ -28,7 +28,7 @@ let remote=data,sha="a".repeat(40),puts=0;
 const api="https://api.github.com/repos/clxmhcs/zhongyaocai-ios/contents/Resources/herbs.json";
 const context=vm.createContext({
   document:{getElementById:id=>elements[id],createElement:tag=>new Element(tag)},
-  window:{events:{},addEventListener(type,fn){this.events[type]=fn},matchMedia(){return {matches:false}}},
+  window:{events:{},addEventListener(type,fn){this.events[type]=fn},matchMedia(){return {matches:false}},getComputedStyle(){return {lineHeight:"26px",paddingTop:"10px",paddingBottom:"10px"}}},
   console, TextEncoder, TextDecoder, atob, btoa, confirm:()=>true,
   fetch:async (url,options)=>{
     assert.equal(options.headers.Authorization,"Bearer fake-test-only-token");
@@ -64,12 +64,25 @@ const run=expression=>vm.runInContext(expression,context);
     run('controls[field].value="";controls[field].events.input()');
     assert.equal(run("controls[field].style.height"),"49px");
   }
-  for(const field of ["medicinalPart","compatibility"]){
+  assert.equal(run("controls.compatibility.rows"),1);
+  assert.equal(run("controls.compatibility.className"),"auto-grow auto-grow-capped");
+  assert.equal(run("controls.compatibility.style.height"),"49px");
+  run('controls.compatibility.value=Array(4).fill("测试").join("\\n");controls.compatibility.events.input()');
+  assert.equal(run("controls.compatibility.style.height"),"127px");
+  run('controls.compatibility.value=Array(8).fill("测试").join("\\n");controls.compatibility.events.input()');
+  assert.equal(run("controls.compatibility.style.height"),"230px");
+  run('controls.compatibility.value=Array(12).fill("测试").join("\\n");controls.compatibility.scrollTop=52;controls.compatibility.events.input()');
+  assert.equal(run("controls.compatibility.style.height"),"230px");
+  assert.equal(run("controls.compatibility.style.overflowY"),"auto");
+  assert.equal(run("controls.compatibility.scrollTop"),52);
+  run('controls.compatibility.value="";controls.compatibility.events.input()');
+  assert.equal(run("controls.compatibility.style.height"),"49px");
+  for(const field of ["medicinalPart"]){
     context.field=field;assert.equal(run("controls[field].className"),undefined);assert.equal(run("controls[field].style.height"),undefined);
     assert.equal(run("controls[field].rows"),field==="medicinalPart"?3:4);
   }
   run("remove()");assert.ok(elements.save.disabled);
-  console.log("PASS: only six selected fields auto-grow, shrink and respond to width changes");
+  console.log("PASS: six fields auto-grow and compatibility grows to a maximum of eight lines with scrolling");
   const first=seed[0];
   run("add()");context.duplicate=" "+first.name+" ";run("controls.name.value=duplicate;controls.name.events.input()");
   await run("save()");assert.equal(puts,0);assert.ok(elements.errors.children.some(el=>el.textContent.includes("重复")));
