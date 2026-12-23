@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="color-scheme" content="light dark">
+<title>中药材资料编辑器</title>
+<style>
+:root{color-scheme:light;--bg:#f4f6f3;--surface:#fff;--text:#20312a;--muted:#607064;--line:#d8e2d9;--accent:#286947;--accentText:#fff;--soft:#e9f3ea;--danger:#a32d32;--radius:14px}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111a15;--surface:#19241d;--text:#edf6ee;--muted:#a9b9aa;--line:#37483b;--accent:#82cfa3;--accentText:#132d1d;--soft:#223b2a;--danger:#ff9a9d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}button,input,textarea{font:inherit}button{touch-action:manipulation}.app{max-width:1240px;margin:auto;padding:22px clamp(12px,3vw,28px) 50px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px}h1{font-size:clamp(24px,4vw,32px);line-height:1.2;letter-spacing:-.04em;margin:0 0 6px}h2{font-size:18px;margin:0}h3{font-size:16px;margin:0 0 10px}p{margin:0}.muted,small{color:var(--muted);font-size:13px}a{color:var(--accent);overflow-wrap:anywhere}.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}.auth{padding:16px;display:grid;gap:10px}.authline{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}.authline label{flex:1 1 250px}.label,label{font-size:13px;font-weight:600;color:var(--muted)}label{display:grid;gap:5px;min-width:0}input,textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;padding:10px;color:var(--text);background:var(--surface);outline:none;font-size:16px}textarea{min-height:96px;resize:vertical;line-height:1.6}input:focus,textarea:focus{border-color:var(--accent);outline:2px solid var(--soft)}button{appearance:none;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);padding:9px 13px;font-weight:650;cursor:pointer;min-height:42px}button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}button.primary{background:var(--accent);border-color:var(--accent);color:var(--accentText)}button.primary:hover:not(:disabled){filter:brightness(.91);color:var(--accentText)}button.danger{color:var(--danger)}button:disabled{opacity:.45;cursor:not-allowed}.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.toolbar .spacer{flex:1}.status{font-size:14px;overflow-wrap:anywhere;min-height:22px;color:var(--muted)}.status.ok{color:var(--accent)}.status.bad{color:var(--danger)}.pill{background:var(--soft);border-radius:999px;color:var(--accent);font-size:13px;font-weight:650;padding:5px 10px;white-space:nowrap}.layout{display:grid;grid-template-columns:minmax(230px,290px) minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}.sidebar{padding:14px;display:grid;gap:12px;position:sticky;top:12px}.sidehead{display:flex;align-items:center;justify-content:space-between;gap:8px}.list{max-height:65vh;min-height:100px;overflow:auto;display:grid;gap:3px;align-content:start}.herb{width:100%;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border:1px solid transparent;min-height:42px;font-weight:550;overflow-wrap:anywhere}.herb.active{color:var(--accent);background:var(--soft);border-color:var(--accent)}.herb span:first-child{min-width:0;overflow-wrap:anywhere}.mark{color:var(--accent);font-size:12px;white-space:nowrap}.editor{min-width:0;overflow:hidden}.edithead{padding:15px 17px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid var(--line)}.empty{padding:48px 18px;text-align:center;color:var(--muted)}fieldset{border:0;padding:0;margin:0;min-width:0}fieldset:disabled{opacity:.7}.form{padding:16px 18px;display:grid;gap:18px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.wide{grid-column:1/-1}.section+ .section{border-top:1px solid var(--line);padding-top:16px}.foot{border-top:1px solid var(--line);padding:13px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}.savebar{margin-top:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.savebar .summary{flex:1 1 230px}.messages{margin-top:10px}.messages:empty{display:none}.notice{font-size:12px;color:var(--muted);line-height:1.6}.errorlist{color:var(--danger);overflow-wrap:anywhere;padding-left:20px;font-size:13px;margin:5px 0;max-height:150px;overflow:auto}button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}[hidden]{display:none!important}
+@media(max-width:720px){.app{padding:14px 10px 30px}.layout{grid-template-columns:1fr}.sidebar{position:static}.list{max-height:240px;min-height:72px;grid-template-columns:repeat(2,minmax(0,1fr))}.fields{grid-template-columns:1fr}.form{padding:14px}.savebar{position:sticky;bottom:0;z-index:3;box-shadow:0 -5px 16px #0001;padding-bottom:max(12px,env(safe-area-inset-bottom));margin-top:8px}.savebar button.primary{flex:1}.editor{scroll-margin:10px}.authline button{flex:1}.toolbar button{flex:1}.toolbar .spacer{display:none}.herb{font-size:15px}.authline label{flex-basis:100%}}
+</style>
+</head>
+<body>
+<main class="app">
+<header><div><h1>中药材资料编辑器</h1><p class="muted">clxmhcs/zhongyaocai-ios · main · Resources/herbs.json</p></div><span id="state" class="pill">未连接</span></header>
+<section class="panel auth" aria-label="GitHub 授权">
+  <div class="authline"><label>GitHub Fine-grained Personal Access Token<input type="password" id="token" placeholder="github_pat_…" autocomplete="off" autocapitalize="none" spellcheck="false"></label><button id="connect" class="primary" type="button">连接并读取</button><button id="disconnect" type="button" disabled>断开连接</button></div>
+  <div id="connectionStatus" class="status" role="status" aria-live="polite">请使用仅授权此仓库、Contents 为 Read and write 的 Token。</div>
+  <p class="notice">Token 仅用于当前页面内存中的 GitHub API 请求，不写入浏览器存储或仓库。请仅在你信任的编辑器页面输入 Token。<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">创建 Token</a></p>
+</section>
+<section class="panel savebar" aria-label="提交操作">
+  <div class="summary"><strong id="summary">尚未读取药材库</strong><p id="version" class="muted"></p></div>
+  <button id="refresh" type="button" disabled>重新读取</button><button id="revert" type="button" disabled>撤销全部修改</button><button id="save" class="primary" type="button" disabled>提交至 GitHub</button>
+</section>
+<div id="message" class="messages status" role="status" aria-live="polite"></div>
+<a id="commitLink" target="_blank" rel="noopener noreferrer" hidden>查看本次 GitHub 提交</a>
+<ul id="errors" class="errorlist" hidden aria-live="polite"></ul>
+<div class="layout">
+  <aside class="panel sidebar" aria-label="药材列表">
+    <div class="sidehead"><h2>药材库 <span class="muted" id="count">0</span></h2><button id="add" type="button" disabled>＋ 新增</button></div>
+    <label><span class="label">搜索</span><input type="search" id="search" placeholder="药材名或别名" autocomplete="off" disabled></label>
+    <div id="list" class="list"><p class="muted">连接 GitHub 后加载药材。</p></div>
+  </aside>
+  <section class="panel editor" id="editor" aria-label="药材资料">
+    <div class="edithead"><div><h2 id="recordTitle">药材资料</h2><p id="recordSubtitle" class="muted">请选择药材或新增资料。</p></div><button type="button" id="remove" class="danger" disabled>删除药材</button></div>
+    <p id="empty" class="empty">连接 GitHub 后即可编辑。</p>
+    <fieldset id="form" hidden></fieldset>
+    <div id="recordFoot" class="foot" hidden><p id="dates" class="muted"></p><span id="recordState" class="pill"></span></div>
+  </section>
+</div>
+</main>
+<script>
+"use strict";
+const REPO = "clxmhcs/zhongyaocai-ios";
+const BRANCH = "main";
+const PATH = "Resources/herbs.json";
+const API = "https://api.github.com/repos/" + REPO;
+const FILE_URL = API + "/contents/" + PATH;
+const FIELDS = [
+  ["name","药材名","input","basic"],["alias","别名","input","basic"],["medicinalPart","入药部位","textarea","basic"],
+  ["natureFlavor","性味","textarea","property"],["meridian","归经","textarea","property"],["efficacy","功效","textarea","property"],["indications","主治","textarea","property"],
+  ["usageDosage","用法用量","textarea","use"],["contraindication","注意事项、禁忌","textarea","use"],["compatibility","临床应用","textarea","use"]
+];
+const KEYS = [...FIELDS.map(f=>f[0]),"createdAt","updatedAt"].sort();
+const $ = id=>document.getElementById(id);
+const E = Object.fromEntries(["token","connect","disconnect","connectionStatus","state","summary","version","refresh","revert","save","message","commitLink","errors","count","add","search","list","editor","recordTitle","recordSubtitle","remove","empty","form","recordFoot","dates","recordState"].map(id=>[id,$(id)]));
+let accessToken="", sha="", original=[], rows=[], selected=null, nextId=0, busy=false, loaded=false;
+const controls = {};
+const clone = obj=>JSON.parse(JSON.stringify(obj));
+const normalize = value=>String(value).replaceAll(" ","").replaceAll("（","(").replaceAll("）",")").trim();
+const now = ()=>new Date().toISOString().replace(/\.\d{3}Z$/,"Z");
+const isSHA = value=>typeof value==="string"&&/^[0-9a-f]{40}$/i.test(value);
+const selectedRow = ()=>rows.find(row=>row.id===selected);
+const originalRow = id=>original.find(row=>row.id===id);
+const changed = row=>{const before=originalRow(row.id);return !before||FIELDS.some(([key])=>before.data[key]!==row.data[key]);};
+function changes(){
+  const ids=new Set(rows.map(r=>r.id));
+  return {added:rows.filter(r=>!originalRow(r.id)).length,edited:rows.filter(r=>originalRow(r.id)&&changed(r)).length,deleted:original.filter(r=>!ids.has(r.id)).length};
+}
+function dirty(){const c=changes();return c.added+c.edited+c.deleted>0}
+function setMessage(value,kind=""){E.message.textContent=value;E.message.className="messages status "+kind}
+function connectionMessage(value,kind=""){E.connectionStatus.textContent=value;E.connectionStatus.className="status "+kind}
+function errorList(errors=[]){E.errors.replaceChildren();for(const reason of errors){const li=document.createElement("li");li.textContent=reason;E.errors.append(li)}E.errors.hidden=!errors.length}
+function validate(items){
+  const errors=[];
+  if(!Array.isArray(items)||!items.length)return ["药材库必须是非空 JSON 数组。"];
+  const names=new Set();
+  items.forEach((entry,index)=>{
+    if(!entry||typeof entry!=="object"||Array.isArray(entry)){errors.push("第 "+(index+1)+" 条不是药材对象。");return}
+    const label=typeof entry.name==="string"&&entry.name.trim()?entry.name:"第 "+(index+1)+" 条";
+    for(const key of KEYS)if(typeof entry[key]!=="string")errors.push(label+"："+key+" 字段必须为字符串。");
+    if(typeof entry.name==="string"){
+      const name=normalize(entry.name);
+      if(!name)errors.push(label+"：必须填写药材名。");
+      else if(names.has(name))errors.push(label+"：药材名称重复。");
+      else names.add(name);
+      if(entry.name!==entry.name.trim())errors.push(label+"：药材名前后不能含空白。");
+    }
+    for(const key of ["createdAt","updatedAt"])if(typeof entry[key]==="string"&&!Number.isFinite(Date.parse(entry[key])))errors.push(label+"："+key+" 时间格式无效。");
+  });
+  return errors;
+}
+function encodeData(text){const bytes=new TextEncoder().encode(text);let binary="";for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(binary)}
+function decodeData(base64){const binary=atob(base64.replace(/\s/g,""));return new TextDecoder("utf-8",{fatal:true}).decode(Uint8Array.from(binary,c=>c.charCodeAt(0)))}
+// Keep the file's existing two-space indentation, key spacing and final newline.
+function stringify(items){return JSON.stringify(items,null,2).replace(/^(\s*"[^"\n]+"):/gm,"$1 :")+"\n"}
+function buildSubmission(timestamp=now()){
+  return rows.map(row=>{
+    const item=clone(row.data),before=originalRow(row.id);
+    if(!before){item.createdAt=timestamp;item.updatedAt=timestamp}
+    else{item.createdAt=before.data.createdAt;item.updatedAt=changed(row)?timestamp:before.data.updatedAt}
+    return item;
+  });
+}
+function setBusy(flag){busy=flag;updateUI()}
+function updateUI(){
+  const c=changes(),hasChanges=c.added+c.edited+c.deleted>0,row=selectedRow();
+  E.state.textContent=busy?"处理中":!loaded?"未连接":hasChanges?"有未提交修改":"已同步";
+  E.count.textContent=String(rows.length);
+  E.summary.textContent=loaded?"共 "+rows.length+" 种 · 新增 "+c.added+" · 修改 "+c.edited+" · 删除 "+c.deleted:"尚未读取药材库";
+  E.version.textContent=sha?"文件版本 "+sha.slice(0,12):"";
+  E.token.disabled=busy||loaded;
+  E.connect.disabled=busy||loaded;
+  E.disconnect.disabled=busy||(!loaded&&!accessToken);
+  E.refresh.disabled=busy||!loaded;
+  E.revert.disabled=busy||!loaded||!hasChanges;
+  E.save.disabled=busy||!loaded||!hasChanges||!sha||!accessToken;
+  E.add.disabled=busy||!loaded;
+  E.search.disabled=busy||!loaded;
+  E.form.disabled=busy;
+  E.remove.disabled=busy||!row;
+  E.recordState.textContent=row?(originalRow(row.id)?(changed(row)?"未提交修改":"已同步"):"新增未提交"):"";
+  for(const button of E.list.querySelectorAll("button"))button.disabled=busy;
+}
+function buildForm(){
+  for(const [section,title] of [["basic","基础信息"],["property","药性信息"],["use","使用信息"]]){
+    const group=document.createElement("section");group.className="section";
+    const heading=document.createElement("h3");heading.textContent=title;group.append(heading);
+    const grid=document.createElement("div");grid.className="fields";
+    for(const [key,label,type,part] of FIELDS.filter(f=>f[3]===section)){
+      const wrap=document.createElement("label");if(type==="textarea")wrap.className="wide";
+      const span=document.createElement("span");span.textContent=label+(key==="name"?" *":"");wrap.append(span);
+      const input=document.createElement(type);input.id="field-"+key;input.autocomplete="off";input.spellcheck=false;if(type==="input")input.type="text";else input.rows=key==="medicinalPart"?3:4;
+      input.addEventListener("input",()=>{
+        const row=selectedRow();if(!row||busy)return;
+        row.data[key]=input.value;errorList();setMessage("");E.commitLink.hidden=true;
+        if(key==="name")E.recordTitle.textContent=row.data.name||"新增药材";
+        renderList();
+        updateUI();
+      });
+      controls[key]=input;wrap.append(input);grid.append(wrap);
+    }
+    group.append(grid);E.form.append(group);
+  }
+  E.form.className="form";
+}
+function renderList(){
+  E.list.replaceChildren();
+  if(!loaded){const p=document.createElement("p");p.className="muted";p.textContent="连接 GitHub 后加载药材。";E.list.append(p);return}
+  const query=normalize(E.search.value).toLocaleLowerCase();
+  const filtered=rows.filter(row=>!query||normalize(row.data.name).toLocaleLowerCase().includes(query)||normalize(row.data.alias).toLocaleLowerCase().includes(query));
+  if(!filtered.length){const p=document.createElement("p");p.className="muted";p.textContent="暂无匹配药材。";E.list.append(p);return}
+  // Display alphabetical search results without changing the order in the source file.
+  for(const row of [...filtered].sort((a,b)=>a.data.name.localeCompare(b.data.name,"zh-Hans-CN-u-co-pinyin"))){
+    const button=document.createElement("button");button.type="button";button.className="herb"+(row.id===selected?" active":"");button.disabled=busy;button.dataset.id=String(row.id);button.setAttribute("aria-pressed",String(row.id===selected));
+    const title=document.createElement("span");title.textContent=row.data.name||"（未命名药材）";button.append(title);
+    if(changed(row)){const mark=document.createElement("span");mark.className="mark";mark.textContent=originalRow(row.id)?"已修改":"新增";button.append(mark)}
+    button.addEventListener("click",()=>select(row.id,true));E.list.append(button);
+  }
+}
+function renderForm(){
+  const row=selectedRow();
+  E.form.hidden=!row;E.empty.hidden=!!row;E.recordFoot.hidden=!row;
+  E.recordTitle.textContent=row?(row.data.name||"新增药材"):"药材资料";
+  E.recordSubtitle.textContent=row?"编辑后由顶部按钮统一提交。":"请选择药材或新增资料。";
+  E.empty.textContent=loaded?"请选择左侧药材，或点击新增。":"连接 GitHub 后即可编辑。";
+  if(row){
+    for(const [key] of FIELDS)controls[key].value=row.data[key];
+    E.dates.textContent=originalRow(row.id)? "创建："+row.data.createdAt+"  ·  更新："+row.data.updatedAt:"创建与更新时间将在提交时自动生成。";
+  }else for(const [key] of FIELDS)controls[key].value="";
+  updateUI();
+}
+function select(id,scroll=false){
+  if(busy)return;selected=id;renderList();renderForm();
+  if(scroll&&window.matchMedia("(max-width:720px)").matches)E.editor.scrollIntoView({block:"start",behavior:"smooth"});
+}
+function adopt(items,newSha){
+  sha=newSha;nextId=0;original=items.map(data=>({id:nextId++,data:clone(data)}));rows=clone(original);selected=rows[0]?.id??null;loaded=true;E.search.value="";errorList();renderList();renderForm();
+}
+function clearData(){
+  accessToken="";sha="";original=[];rows=[];selected=null;nextId=0;loaded=false;E.token.value="";E.search.value="";E.commitLink.hidden=true;errorList();renderList();renderForm();
+}
+function friendlyError(error){
+  const code=error.status;
+  if(code===401)return "Token 无效或已过期，请断开连接并重新授权。";
+  if(code===403)return "GitHub 拒绝访问：请检查仓库权限、Token 权限、API 限额或分支保护。";
+  if(code===404)return "无法读取目标文件：请确认 Token 已授权此私有仓库。";
+  if(code===409||code===422)return "GitHub 拒绝更新：可能发生版本冲突、分支限制或数据校验失败。请勿覆盖其他人的修改。";
+  if(error.name==="TypeError")return "网络连接失败，请确认可访问 GitHub API。";
+  return error.message||"请求失败。";
+}
+async function request(url,{method="GET",body}={}){
+  if(!accessToken)throw new Error("请先连接 GitHub。");
+  if(!url.startsWith(API+"/"))throw new Error("请求目标不受允许。");
+  const headers={Accept:"application/vnd.github+json",Authorization:"Bearer "+accessToken,"X-GitHub-Api-Version":"2022-11-28"};
+  if(body!==undefined)headers["Content-Type"]="application/json";
+  const res=await fetch(url,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store",credentials:"omit",redirect:"error",referrerPolicy:"no-referrer"});
+  if(!res.ok){const error=new Error("GitHub API 请求失败（"+res.status+"）。");error.status=res.status;throw error}
+  return await res.json();
+}
+async function readMeta(){
+  const metadata=await request(FILE_URL+"?ref="+encodeURIComponent(BRANCH));
+  if(metadata.type!=="file"||metadata.path!==PATH||!isSHA(metadata.sha))throw new Error("GitHub 返回的目标文件信息不正确。");
+  return metadata;
+}
+async function loadRemote(){
+  const metadata=await readMeta();
+  let body=metadata;
+  // Use the immutable blob SHA when a larger file omits inline base64 data.
+  if(body.encoding!=="base64"||typeof body.content!=="string"||!body.content.trim()){
+    body=await request(API+"/git/blobs/"+metadata.sha);
+    if(body.sha!==metadata.sha||body.encoding!=="base64"||typeof body.content!=="string")throw new Error("无法读取目标文件内容。");
+  }
+  let items;
+  try{items=JSON.parse(decodeData(body.content))}catch{throw new Error("herbs.json 不是有效的 UTF-8 JSON 文件。")}
+  const problems=validate(items);if(problems.length)throw new Error("现有药材库校验失败："+problems.slice(0,3).join("；"));
+  return {items,sha:metadata.sha};
+}
+async function connect(){
+  if(busy||loaded)return;
+  const token=E.token.value.trim();if(!token){connectionMessage("请输入 GitHub Token。","bad");E.token.focus();return}
+  accessToken=token;E.token.value="";setBusy(true);connectionMessage("正在读取 GitHub 药材文件…");setMessage("");
+  try{const result=await loadRemote();adopt(result.items,result.sha);connectionMessage("已读取私有仓库。提交时将再次检查文件版本及写入权限。","ok")}
+  catch(error){clearData();connectionMessage(friendlyError(error),"bad")}
+  finally{setBusy(false)}
+}
+async function refresh(){
+  if(busy||!loaded)return;
+  if(dirty()&&!confirm("重新读取将丢弃当前未提交的修改，确定继续？"))return;
+  setBusy(true);setMessage("正在重新读取…");
+  try{const result=await loadRemote();adopt(result.items,result.sha);E.commitLink.hidden=true;setMessage("已读取最新药材库。","ok")}
+  catch(error){setMessage(friendlyError(error)+" 当前编辑内容已保留。","bad")}
+  finally{setBusy(false)}
+}
+function add(){
+  if(busy||!loaded)return;
+  const data=Object.fromEntries(KEYS.map(k=>[k,""]));const id=nextId++;
+  rows.push({id,data});E.search.value="";errorList();setMessage("");E.commitLink.hidden=true;select(id,true);controls.name.focus();
+}
+function remove(){
+  const row=selectedRow();if(!row||busy)return;
+  if(!confirm("确定删除「"+(row.data.name||"未命名药材")+"」？提交前仍可撤销全部修改。"))return;
+  const i=rows.indexOf(row);rows.splice(i,1);selected=rows[Math.min(i,rows.length-1)]?.id??null;errorList();setMessage("");E.commitLink.hidden=true;renderList();renderForm();
+}
+function revert(){
+  if(busy||!loaded||!dirty())return;
+  if(!confirm("确定撤销所有尚未提交的新增、修改及删除操作？"))return;
+  rows=clone(original);selected=rows.some(r=>r.id===selected)?selected:rows[0]?.id??null;E.search.value="";errorList();setMessage("已撤销未提交的修改。","ok");renderList();renderForm();
+}
+async function save(){
+  if(busy||!loaded||!dirty()||!accessToken||!isSHA(sha))return;
+  const items=buildSubmission(),problems=validate(items);
+  errorList(problems);if(problems.length){setMessage("数据校验未通过，未提交任何文件。","bad");return}
+  const text=stringify(items),size=new TextEncoder().encode(text).length;
+  if(size>10*1024*1024){setMessage("文件超过 10 MiB，未提交。","bad");return}
+  const c=changes(),message="更新中药材资料：新增 "+c.added+"，修改 "+c.edited+"，删除 "+c.deleted;
+  if(!confirm(message+"\n\n提交目标："+PATH+"（"+BRANCH+"）\n确定提交至 GitHub？"))return;
+  setBusy(true);setMessage("正在检查文件最新版本…");E.commitLink.hidden=true;
+  let stage="check";
+  try{
+    const latest=await readMeta();
+    if(latest.sha!==sha){setMessage("检测到 GitHub 文件已更新。当前编辑内容已保留，未覆盖远程文件。请先核对修改，再重新读取。","bad");return}
+    setMessage("正在提交至 GitHub…");stage="put";
+    const response=await request(FILE_URL,{method:"PUT",body:{message,branch:BRANCH,sha,content:encodeData(text)}});
+    if(!isSHA(response?.content?.sha)||response.content.path!==PATH||!isSHA(response?.commit?.sha))throw new Error("未收到完整提交回执。");
+    stage="accepted";const commit=response.commit.sha,newSha=response.content.sha;const name=selectedRow()?.data.name;
+    adopt(items,newSha);const match=rows.find(r=>r.data.name===name);if(match){selected=match.id;renderList();renderForm()}
+    E.commitLink.href="https://github.com/"+REPO+"/commit/"+commit;E.commitLink.hidden=false;
+    setMessage("GitHub 已接受提交，正在复核文件版本…","ok");
+    try{
+      const verification=await readMeta();
+      if(verification.sha===newSha)setMessage("提交成功，已确认 main 分支的药材文件版本。","ok");
+      else setMessage("本次提交成功，但文件随后又被更新；请重新读取最新版本。","bad");
+    }catch{setMessage("GitHub 已返回提交成功，暂时无法复核最新版本；请通过提交链接核对。","ok")}
+  }catch(error){
+    let reason=friendlyError(error);
+    if(stage==="put")reason+=" 本次提交结果可能未确认；请先在 GitHub 核对，勿盲目重复提交。";
+    setMessage(reason+" 当前未提交编辑内容已保留。","bad");
+  }finally{setBusy(false)}
+}
+E.connect.addEventListener("click",connect);E.token.addEventListener("keydown",event=>{if(event.key==="Enter")connect()});
+E.disconnect.addEventListener("click",()=>{if(busy)return;if(dirty()&&!confirm("断开连接将丢弃未提交的修改，确定继续？"))return;clearData();connectionMessage("已断开连接，Token 与药材数据已从当前页面清除。");setMessage("")});
+E.refresh.addEventListener("click",refresh);E.add.addEventListener("click",add);E.remove.addEventListener("click",remove);E.revert.addEventListener("click",revert);E.save.addEventListener("click",save);
+E.search.addEventListener("input",renderList);
+window.addEventListener("beforeunload",event=>{if(dirty()){event.preventDefault();event.returnValue=""}});
+buildForm();updateUI();
+</script>
+</body>
+</html>

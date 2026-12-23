@@ -1,0 +1,73 @@
+// Usage from the repository root: node Tests/HerbEditorSelfTests.cjs
+// Mock GitHub and a minimal DOM; never sends a real network request.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const path = require("node:path");
+const root = path.resolve(__dirname, "..");
+const source = fs.readFileSync(path.join(root,"docs/herbs-editor.html"),"utf8");
+// Synthetic records only; the public repository must never contain private herb data.
+const fields=["alias","compatibility","contraindication","createdAt","efficacy","indications","medicinalPart","meridian","name","natureFlavor","updatedAt","usageDosage"];
+const fixture=["测试条目甲","测试条目乙"].map(name=>Object.fromEntries(fields.map(key=>[key,key==="name"?name:key==="createdAt"||key==="updatedAt"?"2026-01-01T00:00:00Z":""])));
+const data=process.env.HERBS_FIXTURE?fs.readFileSync(process.env.HERBS_FIXTURE,"utf8"):JSON.stringify(fixture,null,2).replace(/^(\s*"[^"\n]+"):/gm,"$1 :")+"\n";
+const seed = JSON.parse(data);
+const code = source.match(/<script>([\s\S]*?)<\/script>/)[1];
+class Element {
+  constructor(tag="div"){this.tagName=tag;this.value="";this.textContent="";this.children=[];this.dataset={};this.attributes={};this.events={};this.hidden=false;this.disabled=false;}
+  addEventListener(type,fn){this.events[type]=fn;}
+  append(...nodes){this.children.push(...nodes);}
+  replaceChildren(...nodes){this.children=nodes;}
+  querySelectorAll(tag){return this.children.flatMap(child=>[...(child.tagName===tag?[child]:[]),...child.querySelectorAll(tag)]);}
+  setAttribute(k,v){this.attributes[k]=v;}
+  focus(){}
+  scrollIntoView(){}
+}
+const elements=Object.fromEntries([...source.matchAll(/\bid="([^"]+)"/g)].map(m=>[m[1],new Element()]));
+let remote=data,sha="a".repeat(40),puts=0;
+const api="https://api.github.com/repos/clxmhcs/zhongyaocai-ios/contents/Resources/herbs.json";
+const context=vm.createContext({
+  document:{getElementById:id=>elements[id],createElement:tag=>new Element(tag)},
+  window:{addEventListener(){},matchMedia(){return {matches:false}}},
+  console, TextEncoder, TextDecoder, atob, btoa, confirm:()=>true,
+  fetch:async (url,options)=>{
+    assert.equal(options.headers.Authorization,"Bearer fake-test-only-token");
+    assert.equal(options.credentials,"omit");assert.equal(options.redirect,"error");
+    assert.ok(url===api||url===api+"?ref=main");
+    if(options.method==="PUT"){
+      puts++;const body=JSON.parse(options.body);assert.equal(body.branch,"main");assert.equal(body.sha,sha);assert.match(body.message,/更新中药材资料/);
+      remote=Buffer.from(body.content,"base64").toString("utf8");sha="b".repeat(40);
+      return {ok:true,json:async()=>({content:{path:"Resources/herbs.json",sha},commit:{sha:"c".repeat(40)}})};
+    }
+    return {ok:true,json:async()=>({type:"file",path:"Resources/herbs.json",sha,encoding:"base64",content:Buffer.from(remote).toString("base64")})};
+  }
+});
+const run=expression=>vm.runInContext(expression,context);
+(async()=>{
+  run(code);
+  assert.ok(elements.save.disabled);
+  elements.token.value="fake-test-only-token";await run("connect()");
+  assert.equal(elements.count.textContent,String(seed.length));assert.equal(elements.token.value,"");
+  assert.equal(run("stringify(buildSubmission())"),data,"existing JSON must round-trip exactly");
+  assert.equal(run("validate(buildSubmission()).length"),0);assert.ok(elements.save.disabled);
+  console.log("PASS: load fixture schema and exact UTF-8 serialization roundtrip");
+  const first=seed[0];
+  run("add()");context.duplicate=" "+first.name+" ";run("controls.name.value=duplicate;controls.name.events.input()");
+  await run("save()");assert.equal(puts,0);assert.ok(elements.errors.children.some(el=>el.textContent.includes("重复")));
+  run("remove()");assert.ok(elements.save.disabled);
+  console.log("PASS: add/delete unsaved entry and normalized duplicate check");
+  run("select(rows[0].id)");run('controls.alias.value="模拟测试，仅在内存中";controls.alias.events.input()');
+  sha="d".repeat(40);await run("save()");assert.equal(puts,0);assert.match(elements.message.textContent,/未覆盖远程文件/);assert.equal(run("selectedRow().data.alias"),"模拟测试，仅在内存中");
+  sha="a".repeat(40);await run("save()");assert.equal(puts,1);assert.match(elements.message.textContent,/已确认 main/);
+  const written=JSON.parse(remote);assert.equal(written.length,seed.length);
+  assert.equal(written[0].alias,"模拟测试，仅在内存中");assert.equal(written[0].createdAt,seed[0].createdAt);
+  assert.deepEqual({...written[0],alias:seed[0].alias,updatedAt:seed[0].updatedAt},seed[0]);
+  assert.deepEqual(written.slice(1),seed.slice(1));assert.ok(elements.save.disabled);
+  assert.equal(elements.commitLink.href,"https://github.com/clxmhcs/zhongyaocai-ios/commit/"+"c".repeat(40));
+  console.log("PASS: stale SHA blocks write; single record edit preserves other data; verifies new SHA");
+  run('add();controls.name.value="模拟新增项";controls.name.events.input()');
+  const newEntry=run('buildSubmission("2026-12-23T00:00:00Z").at(-1)');
+  assert.equal(newEntry.createdAt,"2026-12-23T00:00:00Z");assert.equal(newEntry.updatedAt,newEntry.createdAt);assert.equal(Object.keys(newEntry).length,12);
+  run("revert()");assert.equal(elements.count.textContent,String(seed.length));assert.ok(elements.save.disabled);
+  run("E.disconnect.events.click()");assert.equal(elements.count.textContent,"0");assert.equal(run("accessToken"),"");assert.equal(run("controls.name.value"),"");assert.ok(elements.save.disabled);
+  console.log("PASS: new row timestamps, revert, disconnect clears data");
+})().catch(e=>{console.error(e);process.exitCode=1});
