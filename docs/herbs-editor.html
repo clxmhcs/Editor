@@ -60,7 +60,7 @@ const $ = id=>document.getElementById(id);
 const E = Object.fromEntries(["token","connect","disconnect","connectionStatus","state","summary","version","refresh","revert","save","message","commitLink","errors","count","add","search","list","editor","recordTitle","recordSubtitle","remove","empty","form","recordFoot","dates","recordState"].map(id=>[id,$(id)]));
 let accessToken="", sha="", original=[], rows=[], selected=null, nextId=0, busy=false, loaded=false;
 const controls = {};
-const AUTO_GROW_KEYS = new Set(["natureFlavor","meridian","usageDosage"]);
+const AUTO_GROW_KEYS = new Set(["natureFlavor","meridian","usageDosage","efficacy","indications","contraindication"]);
 const clone = obj=>JSON.parse(JSON.stringify(obj));
 const normalize = value=>String(value).replaceAll(" ","").replaceAll("（","(").replaceAll("）",")").trim();
 const now = ()=>new Date().toISOString().replace(/\.\d{3}Z$/,"Z");

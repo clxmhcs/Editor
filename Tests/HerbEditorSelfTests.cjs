@@ -52,7 +52,7 @@ const run=expression=>vm.runInContext(expression,context);
   assert.equal(run("validate(buildSubmission()).length"),0);assert.ok(elements.save.disabled);
   console.log("PASS: load fixture schema and exact UTF-8 serialization roundtrip");
   run("add()");
-  for(const field of ["natureFlavor","meridian","usageDosage"]){
+  for(const field of ["natureFlavor","meridian","usageDosage","efficacy","indications","contraindication"]){
     context.field=field;
     assert.equal(run("controls[field].rows"),1);
     assert.equal(run("controls[field].className"),"auto-grow");
@@ -64,12 +64,12 @@ const run=expression=>vm.runInContext(expression,context);
     run('controls[field].value="";controls[field].events.input()');
     assert.equal(run("controls[field].style.height"),"49px");
   }
-  for(const field of ["medicinalPart","efficacy","indications","contraindication","compatibility"]){
+  for(const field of ["medicinalPart","compatibility"]){
     context.field=field;assert.equal(run("controls[field].className"),undefined);assert.equal(run("controls[field].style.height"),undefined);
     assert.equal(run("controls[field].rows"),field==="medicinalPart"?3:4);
   }
   run("remove()");assert.ok(elements.save.disabled);
-  console.log("PASS: only three selected fields auto-grow, shrink and respond to width changes");
+  console.log("PASS: only six selected fields auto-grow, shrink and respond to width changes");
   const first=seed[0];
   run("add()");context.duplicate=" "+first.name+" ";run("controls.name.value=duplicate;controls.name.events.input()");
   await run("save()");assert.equal(puts,0);assert.ok(elements.errors.children.some(el=>el.textContent.includes("重复")));
