@@ -22,14 +22,18 @@ class Element {
   setAttribute(k,v){this.attributes[k]=v;}
   focus(){}
   scrollIntoView(){}
+  getBoundingClientRect(){return this.rect||{top:200,bottom:248,height:48}}
 }
 const elements=Object.fromEntries([...source.matchAll(/\bid="([^"]+)"/g)].map(m=>[m[1],new Element()]));
 elements.authSlot.append(elements.tokenForm);
 let remote=data,sha="a".repeat(40),puts=0,rejectAuthOnce=false,confirmResponses=[],confirmMessages=[];
 const api="https://api.github.com/repos/clxmhcs/zhongyaocai-ios/contents/Resources/herbs.json";
+const scrollCalls=[],rootStyle={};let isMobile=false;
+const mockViewport={height:800,offsetTop:0,scale:1,events:{},addEventListener(type,fn){this.events[type]=fn}};
+const mockDocument={documentElement:{clientWidth:430,clientHeight:800,style:{setProperty(k,v){rootStyle[k]=v}}},activeElement:null,getElementById:id=>elements[id],createElement:tag=>new Element(tag)};
 const context=vm.createContext({
-  document:{getElementById:id=>elements[id],createElement:tag=>new Element(tag)},
-  window:{events:{},addEventListener(type,fn){this.events[type]=fn},matchMedia(){return {matches:false}},getComputedStyle(){return {lineHeight:"26px",paddingTop:"10px",paddingBottom:"10px"}}},
+  document:mockDocument,
+  window:{events:{},innerWidth:430,innerHeight:800,visualViewport:mockViewport,addEventListener(type,fn){this.events[type]=fn},matchMedia(){return {matches:isMobile}},getComputedStyle(){return {lineHeight:"26px",paddingTop:"10px",paddingBottom:"10px"}},requestAnimationFrame(fn){fn();return 1},setTimeout(fn){return 1},clearTimeout(){},scrollBy(options){scrollCalls.push(options)}},
   console, TextEncoder, TextDecoder, atob, btoa, confirm:message=>{confirmMessages.push(message);return confirmResponses.length?confirmResponses.shift():true},
   fetch:async (url,options)=>{
     assert.equal(options.headers.Authorization,"Bearer fake-test-only-token");
@@ -68,6 +72,19 @@ const run=expression=>vm.runInContext(expression,context);
   assert.equal(run("stringify(buildSubmission())"),data,"existing JSON must round-trip exactly");
   assert.equal(run("validate(buildSubmission()).length"),0);assert.ok(elements.save.disabled);
   console.log("PASS: load fixture schema and exact UTF-8 serialization roundtrip");
+  // First focus occurs before the keyboard opens; height-only changes must not reflow all fields.
+  isMobile=true;run("document.activeElement=controls.natureFlavor;controls.natureFlavor.rect={top:640,bottom:688,height:48};controls.natureFlavor.events.pointerdown({clientY:650});controls.natureFlavor.events.focus()");
+  assert.equal(scrollCalls.length,0);
+  // Add a sentinel to prove resizing the viewport height alone does not reset field height.
+  run('controls.meridian.style.height="123px"');mockViewport.height=450;run("window.visualViewport.events.resize();window.events.resize()");
+  assert.ok(scrollCalls.length>=1);assert.equal(scrollCalls[0].top,250);assert.equal(rootStyle["--editor-keyboard-inset"],"364px");assert.equal(run("controls.meridian.style.height"),"123px");
+  scrollCalls.length=0;run("controls.natureFlavor.rect={top:120,bottom:168,height:48};window.visualViewport.events.resize()");
+  assert.equal(scrollCalls.length,0);
+  assert.equal(run("keyboardScrollDelta({top:300,bottom:1000,height:700},12,438,180)"),58);
+  assert.equal(run("keyboardScrollDelta({top:-100,bottom:600,height:700},12,438,null)"),0);
+  mockViewport.height=800;run("window.visualViewport.events.resize()");assert.equal(rootStyle["--editor-keyboard-inset"],"0px");
+  run("keyboardField=null;keyboardAnchor=null;document.activeElement=null;fitAutoFields()");isMobile=false;
+  console.log("PASS: first focus, visual viewport keyboard avoidance, width-only reflow and tall textarea handling");
   // Both confirmations must be accepted before any draft deletion can occur.
   confirmMessages=[];confirmResponses=[false];run("remove()");
   assert.equal(confirmMessages.length,1);assert.match(confirmMessages[0],/第 1\/2 次确认/);assert.equal(elements.count.textContent,String(seed.length));assert.ok(elements.save.disabled);
@@ -85,7 +102,7 @@ const run=expression=>vm.runInContext(expression,context);
     assert.equal(run("controls[field].style.height"),"49px");
     run('controls[field].value="模拟第一行\\n模拟第二行";controls[field].events.input()');
     assert.equal(run("controls[field].style.height"),"75px");
-    run('controls[field].value="测试文本测试文本测试文本";controls[field].charsPerLine=5;window.events.resize()');
+    run('controls[field].value="测试文本测试文本测试文本";controls[field].charsPerLine=5;document.documentElement.clientWidth-=1;window.events.resize()');
     assert.equal(run("controls[field].style.height"),"101px");
     run('controls[field].value="";controls[field].events.input()');
     assert.equal(run("controls[field].style.height"),"49px");
