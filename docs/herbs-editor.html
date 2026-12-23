@@ -284,7 +284,9 @@ function add(){
 }
 function remove(){
   const row=selectedRow();if(!row||busy)return;
-  if(!confirm("确定删除「"+(row.data.name||"未命名药材")+"」？提交前仍可撤销全部修改。"))return;
+  const name=row.data.name||"未命名药材";
+  if(!confirm("第 1/2 次确认：是否删除「"+name+"」？"))return;
+  if(!confirm("第 2/2 次确认：确定将「"+name+"」标记为待删除？\\n提交至 GitHub 后，药材将从资料库中删除；提交前可撤销。"))return;
   const i=rows.indexOf(row);rows.splice(i,1);selected=rows[Math.min(i,rows.length-1)]?.id??null;errorList();setMessage("");E.commitLink.hidden=true;renderList();renderForm();
 }
 function revert(){

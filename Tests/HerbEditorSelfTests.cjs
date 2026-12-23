@@ -25,12 +25,12 @@ class Element {
 }
 const elements=Object.fromEntries([...source.matchAll(/\bid="([^"]+)"/g)].map(m=>[m[1],new Element()]));
 elements.authSlot.append(elements.tokenForm);
-let remote=data,sha="a".repeat(40),puts=0,rejectAuthOnce=false;
+let remote=data,sha="a".repeat(40),puts=0,rejectAuthOnce=false,confirmResponses=[],confirmMessages=[];
 const api="https://api.github.com/repos/clxmhcs/zhongyaocai-ios/contents/Resources/herbs.json";
 const context=vm.createContext({
   document:{getElementById:id=>elements[id],createElement:tag=>new Element(tag)},
   window:{events:{},addEventListener(type,fn){this.events[type]=fn},matchMedia(){return {matches:false}},getComputedStyle(){return {lineHeight:"26px",paddingTop:"10px",paddingBottom:"10px"}}},
-  console, TextEncoder, TextDecoder, atob, btoa, confirm:()=>true,
+  console, TextEncoder, TextDecoder, atob, btoa, confirm:message=>{confirmMessages.push(message);return confirmResponses.length?confirmResponses.shift():true},
   fetch:async (url,options)=>{
     assert.equal(options.headers.Authorization,"Bearer fake-test-only-token");
     assert.equal(options.credentials,"omit");assert.equal(options.redirect,"error");
@@ -68,6 +68,15 @@ const run=expression=>vm.runInContext(expression,context);
   assert.equal(run("stringify(buildSubmission())"),data,"existing JSON must round-trip exactly");
   assert.equal(run("validate(buildSubmission()).length"),0);assert.ok(elements.save.disabled);
   console.log("PASS: load fixture schema and exact UTF-8 serialization roundtrip");
+  // Both confirmations must be accepted before any draft deletion can occur.
+  confirmMessages=[];confirmResponses=[false];run("remove()");
+  assert.equal(confirmMessages.length,1);assert.match(confirmMessages[0],/第 1\/2 次确认/);assert.equal(elements.count.textContent,String(seed.length));assert.ok(elements.save.disabled);
+  confirmMessages=[];confirmResponses=[true,false];run("remove()");
+  assert.equal(confirmMessages.length,2);assert.match(confirmMessages[1],/第 2\/2 次确认/);assert.equal(elements.count.textContent,String(seed.length));assert.ok(elements.save.disabled);assert.equal(puts,0);
+  confirmMessages=[];confirmResponses=[true,true];run("remove()");
+  assert.equal(confirmMessages.length,2);assert.equal(elements.count.textContent,String(seed.length-1));assert.equal(run("changes().deleted"),1);assert.ok(!elements.save.disabled);assert.equal(puts,0);
+  run("revert()");assert.equal(elements.count.textContent,String(seed.length));assert.ok(elements.save.disabled);
+  console.log("PASS: first or second cancellation preserves record; two confirmations create only a draft deletion");
   run("add()");
   for(const field of ["natureFlavor","meridian","usageDosage","efficacy","indications","contraindication"]){
     context.field=field;
