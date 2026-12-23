@@ -18,9 +18,16 @@
 <main class="app">
 <header><div><h1>中药材资料编辑器</h1><p class="muted">clxmhcs/zhongyaocai-ios · main · Resources/herbs.json</p></div><span id="state" class="pill">未连接</span></header>
 <section class="panel auth" aria-label="GitHub 授权">
-  <div class="authline"><label>GitHub Fine-grained Personal Access Token<input type="password" id="token" placeholder="github_pat_…" autocomplete="off" autocapitalize="none" spellcheck="false"></label><button id="connect" class="primary" type="button">连接并读取</button><button id="disconnect" type="button" disabled>断开连接</button></div>
+  <div id="authSlot">
+    <form id="tokenForm" class="authline" method="post" autocomplete="on" aria-label="GitHub Token 登录">
+      <input type="text" id="credentialUsername" name="username" value="HerbEditor" autocomplete="username" hidden>
+      <label>GitHub Fine-grained Personal Access Token<input type="password" id="token" name="password" placeholder="github_pat_…" autocomplete="current-password" autocapitalize="none" spellcheck="false" required></label>
+      <button id="connect" class="primary" type="submit">连接并读取</button>
+    </form>
+  </div>
+  <div id="connectedControls" class="authline" hidden><button id="disconnect" type="button" disabled>断开连接</button></div>
   <div id="connectionStatus" class="status" role="status" aria-live="polite">请使用仅授权此仓库、Contents 为 Read and write 的 Token。</div>
-  <p class="notice">Token 仅用于当前页面内存中的 GitHub API 请求，不写入浏览器存储或仓库。请仅在你信任的编辑器页面输入 Token。<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">创建 Token</a></p>
+  <p class="notice">Token 仅在当前页面内存中用于 GitHub API 请求，网页不持久化存储；如果浏览器提示保存密码，可自行选择是否保存。请仅在可信页面输入 Token。<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">创建 Token</a></p>
 </section>
 <section class="panel savebar" aria-label="提交操作">
   <div class="summary"><strong id="summary">尚未读取药材库</strong><p id="version" class="muted"></p></div>
@@ -57,7 +64,7 @@ const FIELDS = [
 ];
 const KEYS = [...FIELDS.map(f=>f[0]),"createdAt","updatedAt"].sort();
 const $ = id=>document.getElementById(id);
-const E = Object.fromEntries(["token","connect","disconnect","connectionStatus","state","summary","version","refresh","revert","save","message","commitLink","errors","count","add","search","list","editor","recordTitle","recordSubtitle","remove","empty","form","recordFoot","dates","recordState"].map(id=>[id,$(id)]));
+const E = Object.fromEntries(["authSlot","tokenForm","credentialUsername","connectedControls","token","connect","disconnect","connectionStatus","state","summary","version","refresh","revert","save","message","commitLink","errors","count","add","search","list","editor","recordTitle","recordSubtitle","remove","empty","form","recordFoot","dates","recordState"].map(id=>[id,$(id)]));
 let accessToken="", sha="", original=[], rows=[], selected=null, nextId=0, busy=false, loaded=false;
 const controls = {};
 const AUTO_GROW_KEYS = new Set(["natureFlavor","meridian","usageDosage","efficacy","indications","contraindication","compatibility"]);
@@ -114,7 +121,15 @@ function updateUI(){
   E.count.textContent=String(rows.length);
   E.summary.textContent=loaded?"共 "+rows.length+" 种 · 新增 "+c.added+" · 修改 "+c.edited+" · 删除 "+c.deleted:"尚未读取药材库";
   E.version.textContent=sha?"文件版本 "+sha.slice(0,12):"";
-  E.token.disabled=busy||loaded;
+  // Removing the successfully submitted sign-in form lets native password managers recognize completion.
+  if(loaded&&!E.authSlot.hidden){
+    E.authSlot.replaceChildren();E.authSlot.hidden=true;
+  }else if(!loaded&&E.authSlot.hidden){
+    E.credentialUsername.value="HerbEditor";
+    E.authSlot.replaceChildren(E.tokenForm);E.authSlot.hidden=false;
+  }
+  E.connectedControls.hidden=!loaded;
+  E.token.readOnly=busy;
   E.connect.disabled=busy||loaded;
   E.disconnect.disabled=busy||(!loaded&&!accessToken);
   E.refresh.disabled=busy||!loaded;
@@ -247,8 +262,10 @@ async function loadRemote(){
 async function connect(){
   if(busy||loaded)return;
   const token=E.token.value.trim();if(!token){connectionMessage("请输入 GitHub Token。","bad");E.token.focus();return}
-  accessToken=token;E.token.value="";setBusy(true);connectionMessage("正在读取 GitHub 药材文件…");setMessage("");
-  try{const result=await loadRemote();adopt(result.items,result.sha);connectionMessage("已读取私有仓库。提交时将再次检查文件版本及写入权限。","ok")}
+  E.credentialUsername.value="HerbEditor";
+  E.token.value=token;
+  accessToken=token;setBusy(true);connectionMessage("正在读取 GitHub 药材文件…");setMessage("");
+  try{const result=await loadRemote();adopt(result.items,result.sha);E.token.value="";connectionMessage("已读取私有仓库。提交时将再次检查文件版本及写入权限。","ok")}
   catch(error){clearData();connectionMessage(friendlyError(error),"bad")}
   finally{setBusy(false)}
 }
@@ -306,7 +323,7 @@ async function save(){
     setMessage(reason+" 当前未提交编辑内容已保留。","bad");
   }finally{setBusy(false)}
 }
-E.connect.addEventListener("click",connect);E.token.addEventListener("keydown",event=>{if(event.key==="Enter")connect()});
+E.tokenForm.addEventListener("submit",event=>{event.preventDefault();return connect()});
 E.disconnect.addEventListener("click",()=>{if(busy)return;if(dirty()&&!confirm("断开连接将丢弃未提交的修改，确定继续？"))return;clearData();connectionMessage("已断开连接，Token 与药材数据已从当前页面清除。");setMessage("")});
 E.refresh.addEventListener("click",refresh);E.add.addEventListener("click",add);E.remove.addEventListener("click",remove);E.revert.addEventListener("click",revert);E.save.addEventListener("click",save);
 E.search.addEventListener("input",renderList);

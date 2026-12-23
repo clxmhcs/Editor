@@ -24,7 +24,8 @@ class Element {
   scrollIntoView(){}
 }
 const elements=Object.fromEntries([...source.matchAll(/\bid="([^"]+)"/g)].map(m=>[m[1],new Element()]));
-let remote=data,sha="a".repeat(40),puts=0;
+elements.authSlot.append(elements.tokenForm);
+let remote=data,sha="a".repeat(40),puts=0,rejectAuthOnce=false;
 const api="https://api.github.com/repos/clxmhcs/zhongyaocai-ios/contents/Resources/herbs.json";
 const context=vm.createContext({
   document:{getElementById:id=>elements[id],createElement:tag=>new Element(tag)},
@@ -34,6 +35,8 @@ const context=vm.createContext({
     assert.equal(options.headers.Authorization,"Bearer fake-test-only-token");
     assert.equal(options.credentials,"omit");assert.equal(options.redirect,"error");
     assert.ok(url===api||url===api+"?ref=main");
+    if(!elements.authSlot.hidden){assert.equal(elements.token.value,"fake-test-only-token");assert.equal(elements.credentialUsername.value,"HerbEditor");}
+    if(rejectAuthOnce){rejectAuthOnce=false;return {ok:false,status:401};}
     if(options.method==="PUT"){
       puts++;const body=JSON.parse(options.body);assert.equal(body.branch,"main");assert.equal(body.sha,sha);assert.match(body.message,/更新中药材资料/);
       remote=Buffer.from(body.content,"base64").toString("utf8");sha="b".repeat(40);
@@ -46,8 +49,22 @@ const run=expression=>vm.runInContext(expression,context);
 (async()=>{
   run(code);
   assert.ok(elements.save.disabled);
-  elements.token.value="fake-test-only-token";await run("connect()");
-  assert.equal(elements.count.textContent,String(seed.length));assert.equal(elements.token.value,"");
+  assert.match(source,/<form id="tokenForm"[^>]*method="post"[^>]*autocomplete="on"/);
+  assert.match(source,/<input type="text" id="credentialUsername" name="username" value="HerbEditor" autocomplete="username" hidden>/);
+  assert.match(source,/<input type="password" id="token" name="password"[^>]*autocomplete="current-password"/);
+  assert.match(source,/<button id="connect"[^>]*type="submit"/);
+  assert.match(source,/form-action 'none'/);
+  assert.ok(!code.includes("localStorage")&&!code.includes("sessionStorage"));
+  assert.equal(elements.authSlot.hidden,false);
+  assert.equal(elements.connectedControls.hidden,true);
+  let prevented=0;
+  const submit=()=>elements.tokenForm.events.submit({preventDefault(){prevented++}});
+  rejectAuthOnce=true;elements.token.value="fake-test-only-token";await submit();
+  assert.equal(prevented,1);assert.equal(elements.authSlot.hidden,false);assert.equal(elements.token.value,"");assert.equal(run("accessToken"),"");assert.ok(elements.save.disabled);
+  elements.token.value="fake-test-only-token";await submit();
+  assert.equal(prevented,2);assert.equal(elements.count.textContent,String(seed.length));assert.equal(elements.token.value,"");
+  assert.equal(elements.authSlot.hidden,true);assert.equal(elements.authSlot.children.length,0);assert.equal(elements.connectedControls.hidden,false);
+  console.log("PASS: native-form semantics, intercepted POST, verified login removes form, failed login keeps form");
   assert.equal(run("stringify(buildSubmission())"),data,"existing JSON must round-trip exactly");
   assert.equal(run("validate(buildSubmission()).length"),0);assert.ok(elements.save.disabled);
   console.log("PASS: load fixture schema and exact UTF-8 serialization roundtrip");
@@ -101,6 +118,6 @@ const run=expression=>vm.runInContext(expression,context);
   const newEntry=run('buildSubmission("2026-12-23T00:00:00Z").at(-1)');
   assert.equal(newEntry.createdAt,"2026-12-23T00:00:00Z");assert.equal(newEntry.updatedAt,newEntry.createdAt);assert.equal(Object.keys(newEntry).length,12);
   run("revert()");assert.equal(elements.count.textContent,String(seed.length));assert.ok(elements.save.disabled);
-  run("E.disconnect.events.click()");assert.equal(elements.count.textContent,"0");assert.equal(run("accessToken"),"");assert.equal(run("controls.name.value"),"");assert.ok(elements.save.disabled);
+  run("E.disconnect.events.click()");assert.equal(elements.count.textContent,"0");assert.equal(run("accessToken"),"");assert.equal(run("controls.name.value"),"");assert.ok(elements.save.disabled);assert.equal(elements.authSlot.hidden,false);assert.equal(elements.authSlot.children[0],elements.tokenForm);assert.equal(elements.connectedControls.hidden,true);assert.equal(elements.token.value,"");
   console.log("PASS: new row timestamps, revert, disconnect clears data");
 })().catch(e=>{console.error(e);process.exitCode=1});
