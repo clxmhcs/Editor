@@ -13,7 +13,8 @@ const data=process.env.HERBS_FIXTURE?fs.readFileSync(process.env.HERBS_FIXTURE,"
 const seed = JSON.parse(data);
 const code = source.match(/<script>([\s\S]*?)<\/script>/)[1];
 class Element {
-  constructor(tag="div"){this.tagName=tag;this.value="";this.textContent="";this.children=[];this.dataset={};this.attributes={};this.events={};this.hidden=false;this.disabled=false;}
+  constructor(tag="div"){this.tagName=tag;this.value="";this.textContent="";this.children=[];this.dataset={};this.attributes={};this.events={};this.hidden=false;this.disabled=false;this.style={};this.clientHeight=46;this.offsetHeight=48;this.charsPerLine=20;}
+  get scrollHeight(){return 20+26*this.value.split("\n").reduce((count,line)=>count+Math.max(1,Math.ceil([...line].length/this.charsPerLine)),0);}
   addEventListener(type,fn){this.events[type]=fn;}
   append(...nodes){this.children.push(...nodes);}
   replaceChildren(...nodes){this.children=nodes;}
@@ -27,7 +28,7 @@ let remote=data,sha="a".repeat(40),puts=0;
 const api="https://api.github.com/repos/clxmhcs/zhongyaocai-ios/contents/Resources/herbs.json";
 const context=vm.createContext({
   document:{getElementById:id=>elements[id],createElement:tag=>new Element(tag)},
-  window:{addEventListener(){},matchMedia(){return {matches:false}}},
+  window:{events:{},addEventListener(type,fn){this.events[type]=fn},matchMedia(){return {matches:false}}},
   console, TextEncoder, TextDecoder, atob, btoa, confirm:()=>true,
   fetch:async (url,options)=>{
     assert.equal(options.headers.Authorization,"Bearer fake-test-only-token");
@@ -50,6 +51,25 @@ const run=expression=>vm.runInContext(expression,context);
   assert.equal(run("stringify(buildSubmission())"),data,"existing JSON must round-trip exactly");
   assert.equal(run("validate(buildSubmission()).length"),0);assert.ok(elements.save.disabled);
   console.log("PASS: load fixture schema and exact UTF-8 serialization roundtrip");
+  run("add()");
+  for(const field of ["natureFlavor","meridian","usageDosage"]){
+    context.field=field;
+    assert.equal(run("controls[field].rows"),1);
+    assert.equal(run("controls[field].className"),"auto-grow");
+    assert.equal(run("controls[field].style.height"),"49px");
+    run('controls[field].value="模拟第一行\\n模拟第二行";controls[field].events.input()');
+    assert.equal(run("controls[field].style.height"),"75px");
+    run('controls[field].value="测试文本测试文本测试文本";controls[field].charsPerLine=5;window.events.resize()');
+    assert.equal(run("controls[field].style.height"),"101px");
+    run('controls[field].value="";controls[field].events.input()');
+    assert.equal(run("controls[field].style.height"),"49px");
+  }
+  for(const field of ["medicinalPart","efficacy","indications","contraindication","compatibility"]){
+    context.field=field;assert.equal(run("controls[field].className"),undefined);assert.equal(run("controls[field].style.height"),undefined);
+    assert.equal(run("controls[field].rows"),field==="medicinalPart"?3:4);
+  }
+  run("remove()");assert.ok(elements.save.disabled);
+  console.log("PASS: only three selected fields auto-grow, shrink and respond to width changes");
   const first=seed[0];
   run("add()");context.duplicate=" "+first.name+" ";run("controls.name.value=duplicate;controls.name.events.input()");
   await run("save()");assert.equal(puts,0);assert.ok(elements.errors.children.some(el=>el.textContent.includes("重复")));
