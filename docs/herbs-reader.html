@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://*.workers.dev http://localhost:* http://127.0.0.1:*; img-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>药材资料提取器</title>
+  <link rel="stylesheet" href="herbs-reader.css">
+  <script src="herbs-reader-config.js" defer></script>
+  <script src="herbs-reader.js" defer></script>
+</head>
+<body>
+  <main class="page">
+    <h1>药材资料提取</h1>
+    <form id="readerForm" class="reader-form">
+      <label for="sourceUrl">药材网页网址</label>
+      <div class="input-row">
+        <input id="sourceUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://m.dayi.org.cn/cmedical/…" required maxlength="4096">
+        <button id="readButton" class="primary" type="submit">读取</button>
+      </div>
+      <p id="readStatus" role="status" aria-live="polite" class="status"></p>
+    </form>
+    <section id="result" hidden aria-label="提取结果">
+      <div class="result-heading">
+        <h2 id="herbTitle"></h2>
+        <button id="copyAll" type="button" class="secondary">复制全文</button>
+      </div>
+      <div id="audit" class="metadata" hidden></div>
+      <div id="updatedAt" class="metadata" hidden></div>
+      <a id="sourceLink" class="source-link" rel="noopener noreferrer" target="_blank">查看原网页</a>
+      <div id="sections"></div>
+    </section>
+    <p id="copyStatus" class="copy-status" role="status" aria-live="polite" hidden></p>
+  </main>
+</body>
+</html>

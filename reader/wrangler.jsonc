@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "herbs-reader",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-12-24",
+  "workers_dev": true,
+  "vars": {
+    "ALLOWED_ORIGINS": "https://clxmhcs.github.io"
+  },
+  // Confirm this namespace is unused in your Cloudflare account before deployment.
+  // Approximate cap per Cloudflare location, shared across this reader's callers.
+  "ratelimits": [
+    { "name": "READER_RATE_LIMITER", "namespace_id": "560317", "simple": { "limit": 12, "period": 60 } }
+  ]
+}

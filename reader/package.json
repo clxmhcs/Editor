@@ -4,12 +4,19 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test ../Tests/HerbReaderParserSelfTests.mjs"
+    "test": "node --test ../Tests/HerbReaderParserSelfTests.mjs ../Tests/HerbReaderWorkerSelfTests.mjs ../Tests/HerbReaderPageSelfTests.mjs",
+    "dev": "wrangler dev",
+    "build:check": "wrangler deploy --dry-run --outdir .wrangler/dry-run",
+    "deploy": "wrangler deploy"
   },
   "dependencies": {
     "parse5": "8.1.1"
   },
   "engines": {
     "node": ">=20.19.0"
+  },
+  "devDependencies": {
+    "jsdom": "31.3.0",
+    "wrangler": "4.177.0"
   }
 }
