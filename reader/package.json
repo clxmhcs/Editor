@@ -1,0 +1,15 @@
+{
+  "name": "herbs-reader-parser",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test ../Tests/HerbReaderParserSelfTests.mjs"
+  },
+  "dependencies": {
+    "parse5": "8.1.1"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}
